@@ -1,0 +1,13 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+Thumbs.db
+config.local.json
+.env
+.env.*
+ios/build/
+ios/ipa_stage/
+ios/FormisAdmin/WebApp/
+ios/FormisAdmin.xcodeproj/
+*.ipa

@@ -1,0 +1,35 @@
+{
+  "appId": "space.formis.admin",
+  "productName": "FORMIS Admin",
+  "artifactName": "FORMIS-Admin-Setup-${version}.${ext}",
+  "directories": {
+    "buildResources": "build",
+    "output": "dist"
+  },
+  "files": [
+    "src/**/*",
+    "build/icon.png",
+    "build/icon.ico",
+    "package.json"
+  ],
+  "asar": true,
+  "win": {
+    "target": [
+      {
+        "target": "nsis",
+        "arch": [
+          "x64"
+        ]
+      }
+    ],
+    "icon": "build/icon.ico"
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "FORMIS Admin",
+    "uninstallDisplayName": "FORMIS Admin"
+  }
+}

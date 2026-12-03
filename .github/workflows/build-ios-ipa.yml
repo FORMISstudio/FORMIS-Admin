@@ -1,0 +1,80 @@
+name: Build iOS IPA (ESign)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    name: Build Unsigned iOS IPA
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Stage shared FORMIS web bundle into iOS resources
+        run: |
+          rm -rf ios/FormisAdmin/WebApp
+          mkdir -p ios/FormisAdmin/WebApp
+          cp -R src/renderer/. ios/FormisAdmin/WebApp/
+
+      - name: Install XcodeGen if missing
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Compile Release iOS app (unsigned)
+        run: |
+          xcodebuild \
+            -project ios/FormisAdmin.xcodeproj \
+            -scheme FormisAdmin \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath ios/build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            clean build
+
+      - name: Ad-hoc sign and package FORMIS-Admin.ipa
+        run: |
+          APP_PATH="ios/build/Build/Products/Release-iphoneos/FormisAdmin.app"
+          /usr/bin/codesign --force --deep --sign - "$APP_PATH"
+          rm -rf ios/ipa_stage
+          mkdir -p ios/ipa_stage/Payload
+          cp -R "$APP_PATH" ios/ipa_stage/Payload/
+          cd ios/ipa_stage
+          zip -qry ../../FORMIS-Admin.ipa Payload
+          ls -lh ../../FORMIS-Admin.ipa
+
+      - name: Upload IPA as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FORMIS-Admin-IPA
+          path: FORMIS-Admin.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish direct FORMIS-Admin.ipa to Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view ios-latest >/dev/null 2>&1; then
+            gh release upload ios-latest FORMIS-Admin.ipa --clobber
+          else
+            gh release create ios-latest FORMIS-Admin.ipa \
+              --title "FORMIS Admin iOS (ESign IPA)" \
+              --notes "Unsigned / ad-hoc iOS build ready for ESign, Feather, Scarlet, or TrollStore."
+          fi
